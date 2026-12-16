@@ -1,0 +1,7 @@
+{
+  "name": "robosim-studio",
+  "description": "Build environments, tasks and robots in RoboSim Studio through its MCP server.",
+  "author": { "name": "SPINWorks Robotics", "url": "https://spinworks.tech" },
+  "homepage": "https://robosim-studio.spinworks.tech/studio/account/ai-keys",
+  "repository": "https://github.com/spinworks-tech/robosim-skills"
+}

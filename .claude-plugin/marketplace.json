@@ -1,0 +1,12 @@
+{
+  "name": "robosim",
+  "owner": { "name": "SPINWorks Robotics", "url": "https://spinworks.tech" },
+  "metadata": { "description": "Skills for working in RoboSim Studio with an AI agent." },
+  "plugins": [
+    {
+      "name": "robosim-studio",
+      "source": "./",
+      "description": "Build environments, tasks and robots in RoboSim Studio through its MCP server."
+    }
+  ]
+}
