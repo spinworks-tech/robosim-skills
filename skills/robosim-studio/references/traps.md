@@ -1,6 +1,6 @@
 # Traps
 
-Contents: what a failed program keeps; clean up; tokens; limits of a program; credits; waiting for a check; files; limits of the account; refusals that are by design; what the server leaves out.
+Contents: what a failed program keeps; clean up; tokens; limits of a program; credits; waiting for a check; files; robot packages; limits of the account; refusals that are by design; what the server leaves out.
 
 ## A failed program
 
@@ -54,13 +54,17 @@ async () => reference.actions.filter((a) => /^costs credits/.test(a.description)
 
 ## Files
 
-A file of your own goes to `ai-asset-upload` with an HTTP request outside the tools (see [other-areas.md](other-areas.md)). It is never sent through `execute`.
+A file of your own is prepared and uploaded on the author's computer by the local asset importer CLI (see [other-areas.md](other-areas.md)); raw bytes are refused. It is never sent through `execute`, and a host that cannot run the importer on the author's computer cannot upload a file. The write token goes in the environment, never in an argument, a log or the bundle.
+
+## Robot packages
+
+Uploading a [robot draft](robot-package.md) hands it to the owner for Inspect. It does not confirm, submit or publish the robot.
 
 ## Limits of the account
 
 - A player keeps at most 20 environments (`You can keep at most 20 environments.`).
 - My library holds a limited number of items, and a player may add a limited number of new items in 24 hours: `myLibraryLimits()` says how many.
-- A part of the packs that is in Dev can be pinned by an administrator only.
+- An item of the Library (a texture, type, uploaded model or older part) that is in Dev can be pinned by an administrator only.
 - A name that is already taken gets a number in the id of an environment (`built:name_2`). Use the id the saving program reported.
 - The server answers 5,000 requests of one key a day.
 
@@ -70,7 +74,7 @@ A file of your own goes to `ai-asset-upload` with an HTTP request outside the to
 - `publishTask` is refused until the task has been won once in Test play; `publishEnvironment` is refused while the draft has problems or would break a task.
 - `setVisibility` refuses `link`; share a task with `createTaskShare`, whose token is the link and is shown once: give it to the user and write it nowhere else.
 - The old training functions refuse and name the new call. Starting a training run ends in the Studio's own message that the training server is being built.
-- `acceptAssetImport` refuses a job of an uploaded file; `queueAssetImport` refuses while uploads are switched off. Functions that need a file take one the Studio uploaded.
+- A raw file upload is refused; only a prepared bundle is taken. `acceptAssetImport` accepts a prepared upload into the user's own catalog only (a texture takes no changes) and refuses `addJoints` and `fixedTo` changes: hinges and fixed attachments belong to the prepared physics, so prepare the asset again. Functions that need a file take one uploaded this way, never one sent through `execute`.
 - `getMyCredits` is a read: it does not grant the month's credits.
 
 ## What the server leaves out

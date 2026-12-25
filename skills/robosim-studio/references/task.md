@@ -1,5 +1,7 @@
 # Make a task
 
+For attachments use `setRobotFields` to replace the task robot's `accessories` with the full selection of ids from `reference.robots[].accessories`, not `builtInDevices`. Preserve other selections. Update `cameraDrivers` by accessory id in the same edit; remove detached cameras and use `null` to clear an empty field. A new robot starts with recipe defaults; an absent selection means bare. Task load mounts selected devices in recipe order on compatible free snap points, inserting required couplings.
+
 A task is an environment with a robot, props, zones and rules. `newTask` starts one; the program that succeeds saves it. A task needs a robot and a main robot (the first robot you place is the main one) to be saved.
 
 Find what a task is made of with `search`: `reference.robots`, `reference.environments`, `reference.things`, and the rule parts in `reference.blocks` (triggers, conditions, steps, values). Props are not in `reference`: `listItems({ kind: "props", search })` lists them, one page of at most 50, and `placeProp` takes the `id` it gives.
@@ -38,6 +40,51 @@ async () => {
 ```
 
 `edit(task, "batch", [{ op, args }, ...])` runs up to 100 commands as one change. `duplicateRule`, `duplicateBlock`, `setMainRobot` and `setRobotDriver` are not allowed in a batch.
+
+## Change the room and what stands in it
+
+Everything the Studio's task editor does by a handle, a panel or a menu has a function, and each one refuses in the editor's own words. A thing is named by the id `placeRobot`, `placeProp` and the other placing functions answered.
+
+- The room: `setEnvironment(task, environment)` puts the task in another room in one change; the main robot goes to its start and what stands in the room moves with it. `setRobotModel(task, robot, model)` gives a robot another model (what belonged to the old one goes) and `setRobotFields(task, robot, fields)` sets several fields of a robot together; a `null` takes a field away.
+- A zone: `updateZone(task, zone, patch)` takes `box` (`{ center, half }`), `radius`, `halfHeight`, one of `moveCorner` (`{ index, offset }`), `addCorner` (`[x, z]`) or `removeCorner` (an index), `shrinkToChildren`, `restOnSurface` and `condition`, as the zone's handles and panel do. Its name, `position`, `yawDegrees`, `show` and `ignoreHeight` are fields: `edit(task, "setField", zone, "show", "always")`.
+- Several things: `transformTogether(task, ids, main, { position, rotation?, yaw? })` moves and turns them as one, the others following the one that was dragged; `duplicateTogether(task, ids)` copies them beside themselves and answers the new ids; `removeTogether(task, ids)` removes them all, or none when one is named by a rule or another thing.
+- Lights: `addLightAt(task, point)` makes a spot light and `placeLightInRoom` moves it; its `kind` (point, spot or directional), `intensity`, `kelvin` and name are fields: `edit(task, "setField", light, "intensity", 2)`. Cameras: `addCameraAt`, `placeCameraInRoom`, and `setCameraKind(task, camera, "follow")` makes a camera follow the main robot.
+- Cables: `addCableAt(task, type, from, to, version?)` lays a cable of a type of `listCableTypes()` between two ends; its length, name and ends are fields.
+- The play area: `placeBakingVolume`, `transformBakingVolume(task, { position, yaw?, halfExtents? })` and `removeBakingVolume`. The distances and the rectangles and circles the Measure tool draws are kept in the browser and are not part of the task.
+- Settings: `setPhysicsPrecision(task, 1 | 2 | 4)`, and the tags: `createTag(task, tag)`, `deleteTag(task, tag)` (it also takes the tag off everything that used it); a thing takes its tags with `edit(task, "setField", thing, "tags", [...])`.
+
+```js execute
+async () => {
+  const room = (await studio.listEnvironments()).find((e) => e.mine && e.name === "Skill example room");
+  const task = await studio.newTask({ title: "Skill example task changed", environmentId: room.id });
+  const robot = await studio.placeRobot(task, "robots:ur5e", [1.5, 0, 1]);
+  const zone = await studio.placeZone(task, "zone", { kind: "box", halfExtents: [0.2, 0.2, 0.2] }, [1.1, 0.2, 1.8]);
+  await studio.updateZone(task, zone, { box: { center: [1.1, 0.4, 1.8], half: [0.3, 0.4, 0.3] } });
+  const [prop] = (await studio.listItems({ kind: "props" })).items;
+  const item = await studio.placeProp(task, prop.id, [1.9, 0, 1.8]);
+  const copies = await studio.duplicateTogether(task, [item]);
+  await studio.transformTogether(task, [item, ...copies], item, { position: [1.9, 0, 2.4], rotation: [0, 90, 0] });
+  await studio.createTag(task, "skill");
+  await studio.edit(task, "setField", item, "tags", ["skill"]);
+  await studio.deleteTag(task, "skill");
+  const light = await studio.addLightAt(task, [1.5, 0, 1.5]);
+  await studio.edit(task, "setField", light, "intensity", 2);
+  await studio.setPhysicsPrecision(task, 2);
+  await studio.placeBakingVolume(task);
+  await studio.removeBakingVolume(task);
+  await studio.removeTogether(task, copies);
+  return { robot, zone, problems: await studio.check(task) };
+}
+```
+
+Another room, another model for the robot, and a cable of a type of the Library (its version is the one `listCableTypes()` answers; this needs a cable type in the Library, so it is not run here):
+
+```text
+await studio.setEnvironment(task, "environments:lab")
+await studio.setRobotModel(task, robot, "robots:franka_panda")
+const [rope] = await studio.listCableTypes()
+await studio.addCableAt(task, rope.id, { kind: "prop", prop: item, point: [0, 0.04, 0] }, { kind: "fixed", fixed: [3, 1, 0] }, rope.version)
+```
 
 ## Open, change, publish
 
