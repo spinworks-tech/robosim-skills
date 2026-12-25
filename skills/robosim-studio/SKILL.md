@@ -37,6 +37,7 @@ async () => studio.myLibraryLimits()
 | Put a robot of the Library into My library | [references/add-robot.md](references/add-robot.md) |
 | Clone a robot or edit a copy | [references/clone-robot.md](references/clone-robot.md) |
 | Prepare a new robot from MJCF, validate its recipe and upload a private draft for Inspect | [references/robot-package.md](references/robot-package.md) |
+| Upload the user's own model or texture (prop, door, window, stairs, texture) | [references/other-areas.md](references/other-areas.md), "Files of your own" |
 | Policies, training, data, Arena, account, imports, publishing a task | [references/other-areas.md](references/other-areas.md) |
 | Anything that failed, a refusal, a limit, credits, tokens | [references/traps.md](references/traps.md) |
 

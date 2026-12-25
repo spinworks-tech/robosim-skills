@@ -54,11 +54,11 @@ async () => reference.actions.filter((a) => /^costs credits/.test(a.description)
 
 ## Files
 
-A file of your own is prepared and uploaded on the author's computer by the local asset importer CLI (see [other-areas.md](other-areas.md)); raw bytes are refused. It is never sent through `execute`, and a host that cannot run the importer on the author's computer cannot upload a file. The write token goes in the environment, never in an argument, a log or the bundle.
+A file of your own is prepared and uploaded on the author's computer by `robosim-asset-import` and `robosim-asset-upload` (the commands and the upload limits: [other-areas.md](other-areas.md)); raw bytes are refused. It is never sent through `execute`, and a host that cannot run commands on the author's computer cannot upload a file. The user sets the write token as `ROBOSIM_API_KEY` in their own terminal: never ask for it in the chat, print it or put it in a command.
 
 ## Robot packages
 
-Uploading a [robot draft](robot-package.md) hands it to the owner for Inspect. It does not confirm, submit or publish the robot.
+Uploading a [robot draft](robot-package.md) hands it to the owner for Inspect. It does not confirm, submit or publish the robot. Without the RoboSim repository there is no draft upload from the computer: the person uses the Studio's Upload robot page with their MJCF folder.
 
 ## Limits of the account
 
