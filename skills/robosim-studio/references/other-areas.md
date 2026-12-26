@@ -35,8 +35,8 @@ It needs Node.js 24 or newer and a write token (Studio > Account > Access tokens
 The two commands, with the exact address of the tool:
 
 ```text
-npx --yes --package https://github.com/spinworks-tech/robosim-skills/releases/download/v1.2.0/robosim-asset-import.tgz robosim-asset-import prepare --kind prop --model ramp.glb --fields fields.json --out ramp-bundle
-npx --yes --package https://github.com/spinworks-tech/robosim-skills/releases/download/v1.2.0/robosim-asset-import.tgz robosim-asset-upload --bundle ramp-bundle
+npx --yes --package https://github.com/spinworks-tech/robosim-skills/releases/download/v1.2.1/robosim-asset-import.tgz robosim-asset-import prepare --kind prop --model ramp.glb --fields fields.json --out ramp-bundle
+npx --yes --package https://github.com/spinworks-tech/robosim-skills/releases/download/v1.2.1/robosim-asset-import.tgz robosim-asset-upload --bundle ramp-bundle
 ```
 
 `prepare` works offline and sends nothing. `--out` is a new or empty folder. A prop takes `--kind prop`; a door, window or stairs takes `--kind type --building door` (or `window`, `stairs`); a texture takes `--kind texture --image wall.png --tile 1.5`, where `--tile` is the real width in metres that one copy covers. `--help` in place of `prepare ...` lists every option.
