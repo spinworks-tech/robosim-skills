@@ -1,6 +1,6 @@
 ---
 name: robosim-studio
-description: Shows an AI agent how to work in the RoboSim Studio through its MCP server (the tools search and execute). Covers building and publishing an environment, building a task, adding a robot to My library, cloning a robot with changed values and devices, creating robot.recipe.json from MJCF and validating a robot package, and the Studio's other areas (Library, policies, training, data, Arena, account). Use it when a request is about RoboSim tasks, environments, props, robots or robot packages, policies or the Library, and before the first call of search or execute.
+description: Shows an AI agent how to work in RoboSim Studio through MCP search and execute. Covers environments, tasks, robot packages, adding and cloning robots, authoring recipe-owned operating and selection machines, transferring and assigning private policy revisions for inspection, and other Studio areas (Library, training, data, Arena, account). Read it before the first search or execute call for a RoboSim request.
 ---
 
 # RoboSim Studio
@@ -10,7 +10,7 @@ The server has two tools.
 - `search` filters a list of everything the other tool can call. Its `code` is a JavaScript async function expression that reads the object `reference` and returns JSON.
 - `execute` runs a program, a JavaScript async function expression, that calls the functions of the object `studio` and returns JSON. Every function is async. A program runs at most 10 seconds.
 
-This skill gives the order of work and the traps. It lists no functions: read them with `search`, because the server is their only complete and current source.
+This skill gives the order of work and the traps. Confirm function signatures and availability with `search`, because the server is their current source.
 
 ```js search
 async () => reference.functions.filter((f) => /Environment/.test(f.call)).map((f) => f.call)
@@ -37,8 +37,9 @@ async () => studio.myLibraryLimits()
 | Put a robot of the Library into My library | [references/add-robot.md](references/add-robot.md) |
 | Clone a robot or edit a copy | [references/clone-robot.md](references/clone-robot.md) |
 | Prepare a new robot from MJCF, validate its recipe and upload a private draft for Inspect | [references/robot-package.md](references/robot-package.md) |
+| Author operating modes or policy selection; transfer and assign a private policy to the declared `locomotion` role for inspection only (worked Beni and Go2 examples) | [references/robot-package.md](references/robot-package.md), “Operating modes and private policies” |
 | Upload the user's own model or texture (prop, door, window, stairs, texture) | [references/other-areas.md](references/other-areas.md), "Files of your own" |
-| Policies, training, data, Arena, account, imports, publishing a task | [references/other-areas.md](references/other-areas.md) |
+| Other policy operations, training, data, Arena, account, imports, publishing a task | [references/other-areas.md](references/other-areas.md) |
 | Anything that failed, a refusal, a limit, credits, tokens | [references/traps.md](references/traps.md) |
 
 Read [references/traps.md](references/traps.md) once before you change anything: some functions act at once, cost credits, or cannot be undone.
