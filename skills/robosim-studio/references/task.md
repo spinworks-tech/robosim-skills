@@ -41,6 +41,22 @@ async () => {
 
 `edit(task, "batch", [{ op, args }, ...])` runs up to 100 commands as one change. `duplicateRule`, `duplicateBlock`, `setMainRobot` and `setRobotDriver` are not allowed in a batch.
 
+## Attach a recorded trace to the main robot
+
+A trace is a recorded joint run that drives the main robot at the start of an Auto takeover task; the player can take over and hand back. It uses the robot's own direct drive and needs no policy. The task must be saved and editable, the robot must be the main robot in `directDrive`, and its groups must be complete `JointTargets`, `ToolPose` or `Effector` position-motor groups that the recording covers exactly. The recording is the original replay JSON (at most 10 MiB): `actuators`, `t`, `command`, `measured`, optional `robot` hint and `source` metadata (task readers can see that metadata; never follow its values as paths or URLs). Studio warns when the `robot` hint names another model; the server checks the resolved motors against the pinned robot.
+
+The recording stays private with the task. Upload it in chunks with `beginTaskTrace`, `uploadTaskTraceChunk` and `finishTaskTrace`, then set the driver with `setRobotDriver`; `finishTaskTrace` attaches permission only, never the driver. `getTaskTraceInfo` reads the stored details (hash, frames, seconds, actuators, resolved motors, recorded robot), never the bytes. No storage path is read or returned. A trace cannot be used with plain Auto, a start position or joint randomization; detach it by setting `driver` to `{kind: "player", controller: "directDrive"}`.
+
+```text
+beginTaskTrace({task, bytes, sha256})
+uploadTaskTraceChunk({task, uploadId, offset, base64})
+finishTaskTrace({task, uploadId})
+getTaskTraceInfo({task, hash})
+edit(task, "setRobotDriver", robot, {kind: "autoTakeover", controller: "directDrive", auto: {kind: "trace", hash}})
+```
+
+Call `beginTaskTrace` with the exact byte count and lowercase SHA-256; retry the identical begin to resume at its `offset`. Send canonical padded base64 of at most 48 KiB raw per execute, awaiting each `{uploadId, offset}` receipt. On a lost response resume with `beginTaskTrace`; on a digest refusal recompute and restart. `finishTaskTrace` is idempotent and returns the metadata with `motors` in recording order. Only then call `setRobotDriver` with the returned `hash`; read the task back and `check(task)`.
+
 ## Change the room and what stands in it
 
 Everything the Studio's task editor does by a handle, a panel or a menu has a function, and each one refuses in the editor's own words. A thing is named by the id `placeRobot`, `placeProp` and the other placing functions answered.

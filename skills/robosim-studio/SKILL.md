@@ -1,6 +1,6 @@
 ---
 name: robosim-studio
-description: Shows an AI agent how to work in RoboSim Studio through MCP search and execute. Covers environments, tasks, robot packages, adding and cloning robots, authoring recipe-owned operating and selection machines, transferring and assigning private policy revisions for inspection, and other Studio areas (Library, training, data, Arena, account). Read it before the first search or execute call for a RoboSim request.
+description: Shows an AI agent how to work in RoboSim Studio through MCP search and execute. Covers creating realistic 3D assets with complete PBR material maps, environments, tasks, robot packages, adding and cloning robots, authoring recipe-owned operating and selection machines, transferring and assigning private policy revisions for inspection, and other Studio areas (Library, training, data, Arena, account). Read it before creating assets or making the first search or execute call for a RoboSim request.
 ---
 
 # RoboSim Studio
@@ -28,6 +28,19 @@ async () => reference.functions.filter((f) => /Environment/.test(f.call)).map((f
 async () => studio.myLibraryLimits()
 ```
 
+## Warn about missing robot controls
+
+Before **every robot import or upload**, check each motor group, including moving devices. **Always warn the user before proceeding** if a group lacks a controller, has no way for the player to drive it, or you cannot verify how the player controls it. Name the affected movement and say what will and will not work during manual play or takeover. Repeat unresolved warnings when handing over the draft. A valid recipe, successful replay or working gripper does not prove the player can move the arm. See [the robot control check](references/robot-package.md#check-player-control).
+
+## Creating realistic assets
+
+When the user asks you to make a 3D asset, produce a realistic, real-scale result even if they do not say "realistic". Apply this to props, building tools and surfaces, robots and their devices, including assets made as part of a larger task. Pass these requirements to any tool or agent making the asset.
+
+- Model the construction a player can see. Give edges a small, scale-appropriate bevel to catch light. For example, a warehouse rack needs steel sections, beam connections, feet and fasteners, not just intersecting boxes. Keep visual detail separate from collision geometry.
+- **Every visible material requires a complete physically based rendering (PBR) map set:** base colour without baked lighting, tangent-space normal, roughness, metallic and ambient occlusion (AO). Add emissive for glowing surfaces and opacity for cutouts or transparency. A tint, a flat placeholder or an unconnected image does not count. Uniform channels are valid when physically correct: intact paint is non-metallic, even on steel. Expose metal only where the paint is absent. Bake AO from the actual geometry.
+- Check UVs, real-world texture scale and map alignment. Reopen the exported asset, verify the maps on **each** material, and inspect it under direct and indirect light at gameplay distance. Check edge highlights, joints, surface relief and shadow detail. Upload success is not a visual check.
+- **Do not deliver or upload an AI-created asset with missing maps.** If the tools cannot create, preserve or verify the maps, tell the user which channels are missing or unverified and what is needed. Do not silently substitute a simpler asset. For an existing user file requested for upload only, report gaps without remaking it.
+
 ## Which reference to read
 
 | The request | Read |
@@ -38,7 +51,7 @@ async () => studio.myLibraryLimits()
 | Clone a robot or edit a copy | [references/clone-robot.md](references/clone-robot.md) |
 | Prepare a new robot from MJCF, validate its recipe and upload a private draft for Inspect | [references/robot-package.md](references/robot-package.md) |
 | Author operating modes or policy selection; transfer and assign a private policy to the declared `locomotion` role for inspection only (worked Beni and Go2 examples) | [references/robot-package.md](references/robot-package.md), “Operating modes and private policies” |
-| Upload the user's own model or texture (prop, door, window, stairs, texture) | [references/other-areas.md](references/other-areas.md), "Files of your own" |
+| Create or upload a model or texture (prop, door, window, stairs, texture) | [references/other-areas.md](references/other-areas.md), "Files of your own" |
 | Other policy operations, training, data, Arena, account, imports, publishing a task | [references/other-areas.md](references/other-areas.md) |
 | Anything that failed, a refusal, a limit, credits, tokens | [references/traps.md](references/traps.md) |
 
@@ -50,5 +63,6 @@ Read [references/traps.md](references/traps.md) once before you change anything:
 - An **environment** is the place a task is played in: the ground, water, and what is built on it: walls and rooms, doors and windows, stairs, roofs, streets, pieces and props. A built environment is saved as a draft and is published in a second step.
 - The **Library** is what everybody can use: robots, environments, props, markers, surfaces and types. **My library** is the user's own copies. A **clone** copies the robot unchanged. Editing the copy is a separate action.
 - A **prop** is an object a task places. A **policy** is a trained controller of a robot.
+- For policy uploads, require a real source and a license permitting commercial use. If the user wants to upload a non-commercial (NC) policy, explain that NC uploads are currently blocked. Suggest upgrading to a paid tier explicitly supporting private NC uploads once available. Do not recommend paying now, promise access, relabel the license or suggest that payment grants commercial rights.
 - A **skill button** is a bound control that asks a robot for a declared ability or for a skill of its policy. A policy skill uses one of eight shared player action slots (`action_1` to `action_8`) that the player binds in Settings, so the recipe gives it no key, pad or mouse gesture; `run_skill` still starts it.
-- A **token** is the API key of the connection. A read token can only call functions that change nothing; a write token can call all of them.
+- A **token** is the API key of the connection. A read token can only call functions that change nothing; a write token can call all of them. An admin token, which only an administrator can make, also has its owner's administrator rights; training a robot (job kind `train`) needs one for now.

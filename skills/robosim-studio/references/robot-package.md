@@ -1,10 +1,20 @@
 # New robot → private Inspect draft
 
+For new robot and device visuals follow [Creating realistic assets](../SKILL.md#creating-realistic-assets). Check the complete material maps in the **optimized GLB**, not just the source model. See [GLB map bindings](other-areas.md#files-of-your-own).
+
 Export the optimized GLB at the MJCF reference pose (`qpos0`), not a standing or home pose. Each named node must match one runtime body’s accumulated frame in the default scene, using `(-x, z, y)` for MuJoCo `(x, y, z)` and the same basis change for rotations. Keep vertices local to that body. Baking the body offset into vertices can make a static preview look correct but detach the wheels or limbs during motion.
 
 A body directly under the world, one with its own joint or free joint, or a mocap body starts a rigid group. If that group contains a geom in group 0–2, attach geometry to the node named for its root. Unnamed mesh children count, but an empty node with geometry only under another named body does not. Check the packed GLB too.
 
 Removable devices, even defaults, stay out of the base MJCF and GLB. Use a complete recipe: `logic.devices[]` with `builtIn:false`, own MJCF `fragment`, separate GLB `visuals`, stack-specific `poses`, sensors, groups and optional own `motors` rows resolving the device's `facts`. Match `mountRule.rootBody` to the fragment root and `mountRule.fits` to one free `logic.snapPoints` standard or an earlier device's snap point. Append fragment files to `physics.meshes` and `physics.textures` after base files in device/document order. A camera device declares its camera as a sensor in its own `sensors`; the older `logic.cameras[].accessory` of a published recipe still names the device id. `config.accessories` lists default device records by `id`. For task-load selection see [task.md](task.md).
+
+## Check player control
+
+Before uploading or directing the user to upload, check `logic.groups` and each device's groups against the intended movements. For each group, identify the controller and how player input reaches it. Check built-in controls as well as `logic.boundControls` and `logic.defaultBindings`. Empty bindings alone do not prove a controller is missing. `JointTargets` can hold targets or follow a trace without providing manual arm input.
+
+Always tell the user about missing controllers, missing manual input or anything you could not verify, even if validation passes. Distinguish missing from unverified. For example: “The recording can move the arm, but there’s no manual arm input. Taking over will pause the recording without letting you reposition the arm.” Repeat outstanding warnings with the Inspect link. Never invent bindings or confirm controls on the user's behalf.
+
+## Prepare and upload
 
 Discover `reference.actions` in `robot packages`. Use local file tools; MCP cannot read local paths. Work on a copy. Keep one root with relative POSIX paths, MJCF, includes and referenced assets. Exclude recordings, policies, links and unrelated files.
 
@@ -29,6 +39,8 @@ Discover `reference.actions` in `robot packages`. Use local file tools; MCP cann
 This workflow needs an exact **published robot pin** the owner can access, their complete recipe and any ONNX files they are authorized to use. It does not need the RoboSim checkout. A machine candidate is a private copy of the full recipe for inspection alongside that pin, not a new robot version or a replacement for the published recipe. Do not upload a policy as a robot package member.
 
 ### Author and check
+
+For every new upload, including private review, put a nonblank `source` and a `license` permitting commercial use at the top level of the standalone policy description. Check `policyDescriptionStandard` for accepted identifiers. Obtain the actual source and license from the owner; never infer permission from an example or a public download.
 
 1. Use `search` to discover the actions. Call `robotRecipeStandard` for the recipe and `policyDescriptionStandard({})` for the format-1 description, read parts, machine conditions and transfer vocabulary. Get the exact published item with `getItem({id: robotId, version})`; check the returned id, version and state. Use `getRobotMachineCandidate({robotId, version})` before editing an existing candidate; it returns `{recipe: object | null}`. Preserve the rest of the recipe and the owner's existing candidate changes.
 2. In the recipe, put independent observations in `logic.states` and exclusive operating modes in `logic.machines` with `logic.controlVersion: 1`. Give each machine a real `group`, an `initial` mode and explicit `modes` and `transitions`. Each mode's `controllers` maps role to `active`, `background` (preparing) or `inactive`. At most one controller is active per group. A preparing policy may evaluate but cannot send motor targets. `jointTargets` is the built-in controller role for a `JointTargets` group, not an upload slot. `locomotion` is the only role assignable by `assignRobotPolicy` and must be explicitly declared; policy motor names must belong to the groups declaring that role. A transition's `request` must be allowed by the source mode's `allows`; an `enter` operation is separate from its measured result. A request does not select a network or bypass a guard.
@@ -69,7 +81,7 @@ studio.getRobotPolicy({revision})
 
 ### Worked Beni: measured posture and locomotion in one candidate
 
-The private review candidate for `robots:beni_p0_0x2005` v2 declares one `posture` machine on `main`, with `jointTargets` and `locomotion` as alternate writers for the same group. Do not duplicate the eight motors (`head_yaw_joint`, `head_roll_joint`, `L1`, `L2`, `LW`, `R1`, `R2`, `RW`) in a separate group. The machine starts `folded` with the `home` MJCF keyframe (`config.poseSource: "mjcf"`). Rise uses two measured joint operations, not `pose_standing`. `config.command.skills` lists `stand` and `fold`; their bound controls are `action_1` and `action_2`, with no default bindings.
+The private review candidate for `robots:beni_p0_0x2005` v2 declares one `posture` machine on `main`, with `jointTargets` and `locomotion` as alternate writers for the same group. Do not duplicate the eight motors (`head_yaw_joint`, `head_roll_joint`, `L1`, `L2`, `LW`, `R1`, `R2`, `RW`) in a separate group. The machine starts `folded` with the `home` MJCF keyframe (`config.poseSource: "mjcf"`). Rise uses two measured joint operations, not `pose_standing`. The operating requests `stand` and `fold` use bound controls `action_1` and `action_2`, with no default bindings.
 
 These are the candidate's two measured states and three example transitions (merge individual entries into the full recipe, not as a new package):
 
@@ -132,77 +144,24 @@ Hold is eligible only under active locomotion authority, not while preparing or 
 
 These settings come from offline MuJoCo experiments. They define the review candidate, not firmware calibration or gameplay acceptance.
 
-The Beni v2 `july_manual_review` description uses a 2 ms physics step, a 10 ms policy period and `forward` and `turn` command axes, with no policy skills. Its 40-scalar review observation frame uses neutral auxiliary inputs in place of firmware signals, plus a separate 512-value recurrent state and seven motor outputs. In the zero-based observation frame, slots 28–31 are `[0, 0, 0.11, 0]` for this review; slot 32 is **constant zero**, not one. Slots 33–35 use the chain angular velocity and 36–39 are zeroed auxiliaries. These are not a firmware input mapping. In particular, `head_roll_joint` is read in the chain but is not a motor output. Check what the remaining motor does in runtime verification; do not invent an eighth output.
+#### OpenBeni policy and selection
 
-```text
-"reads":{"history":1,"parts":[
-  {"kind":"angularVelocity","scale":1},{"kind":"gravity","scale":1},
-  {"kind":"command","axis":"forward","scale":1,"min":-1.5,"max":1.5,"ratePerSecond":3},
-  {"kind":"constant","value":0},
-  {"kind":"command","axis":"turn","scale":1,"min":-1.8,"max":1.8,"ratePerSecond":6},
-  {"kind":"jointPosition","joints":["L1","R1","head_yaw_joint","L2","R2"],"offsets":[0.3,0.3,0,0.5,0.5],"scale":1},
-  {"kind":"jointVelocity","joints":["L1","R1","head_yaw_joint","L2","R2","LW","RW"],"scale":1},
-  {"kind":"lastOutput"},
-  {"kind":"constant","value":0},{"kind":"constant","value":0},{"kind":"constant","value":0.11},
-  {"kind":"constant","value":0},{"kind":"constant","value":0},
-  {"kind":"chainAngularVelocity","scale":1,"chain":[{"joint":"head_yaw_joint","axis":"z"},{"joint":"head_roll_joint","axis":"x"}]},
-  {"kind":"constant","value":0},{"kind":"constant","value":0},{"kind":"constant","value":0},{"kind":"constant","value":0},
-  {"kind":"recurrentState","size":512}
-]},
-"outputs":[
-  {"motor":"L1","scale":0.25,"offset":0.3},{"motor":"R1","scale":0.25,"offset":0.3},
-  {"motor":"L2","scale":0.25,"offset":0.5},{"motor":"R2","scale":0.25,"offset":0.5},
-  {"motor":"LW","scale":20,"offset":0},{"motor":"RW","scale":20,"offset":0},
-  {"motor":"head_yaw_joint","scale":0.5,"offset":0}
-]
+The local OpenBeni example uses the full recipe in `.opencode/tmp/openbeni/out/candidate.json` and the separate format-1 description in `.opencode/tmp/openbeni/out/policy.json`. The description pins `robots:beni_p0_0x2005` v2 with no accessories and records the MIT-licensed [Open-Beni export](https://github.com/Mondo-Robotics/Open-Beni/blob/4545b86a131d05519050df11a424368ef9f06b4f/assets/models/policy.onnx) as its source.
+
+Alongside Posture, the candidate declares this selection machine in `logic.machines`:
+
+```json
+{"kind":"selection","id":"locomotion","group":"main","role":"locomotion",
+ "policyId":"openbeni","modes":[{"id":"drive","network":"openbeni"}]}
 ```
 
-`manual` (3IN1), `balance` (EGO) and `tracking` (FLAT) inherit those reads and outputs. `recover` (RECOVER) overrides both: copy the output list unchanged; for its reads omit slot 32 and the four trailing auxiliaries, retaining the chain and the 512-value recurrent state. That makes 35 observations, not 40. The gate reads the 40-scalar frame without recurrent state and outputs `normalScore` then `recoveryScore`. Its seven `lastOutput` values are from the same motor evaluation as the frame; the scores are available for the next selection.
+`drive` is the only selection mode and is unconditional; there is no `initial`, transition, gate or handoff. The description's single `networks` entry, `{"network":"openbeni","file":"openbeni.onnx"}`, inherits the top-level reads and outputs. The manifest uses `openbeni` as its only file id.
 
-The exact review graph starts in `manual`. Append this machine to the Beni candidate's `logic.machines`, alongside Posture.
+The physics step is 2 ms and the policy period is 10 ms. The command has `forward` and `turn` axes, `uprightGravityZ: -0.8`, and one policy skill, `jump`. The candidate lists `["stand","fold","jump"]` in `config.command.skills` and binds them in that order to `action_1` through `action_3`, without default bindings. `stand` and `fold` remain operating requests.
 
-```text
-"kind":"selection","id":"locomotion","group":"main","role":"locomotion","policyId":"july_manual_review",
-"initial":"manual",
-"confirmationSamples":5,
-"modes":[
-  {"id":"manual","network":"rnn_3in1","memory":"reset","blendSeconds":0},
-  {"id":"balance","network":"rnn_loco_for_ego_mode","memory":"reset","blendSeconds":0},
-  {"id":"tracking","network":"rnn_flat","memory":"reset","blendSeconds":0},
-  {"id":"recover","network":"rnn_recover","memory":"reset","blendSeconds":0}
-],
-"readings":[
-  {"id":"filteredRecovery","source":"recoveryScore","filter":{"type":"exponential","alpha":0.15,"initial":0}},
-  {"id":"forwardDemand","source":"command:forward"},
-  {"id":"loiterSpeed","source":"wheelOdometry","odometry":{
-    "legs":[{"hip":"L1","knee":"L2","wheel":"LW"},{"hip":"R1","knee":"R2","wheel":"RW"}],
-    "upperMeters":0.07,"lowerMeters":0.075,"radiusMeters":0.036,"kneeOffsetRad":1.57
-  }}
-],
-"states":[{"id":"lowDemand","holdSeconds":0.185,"conditions":{"all":[
-  {"reading":"forwardDemand","operator":"<","value":0.05,"absolute":true},
-  {"reading":"loiterSpeed","operator":"<","value":0.2,"absolute":true}
-]}}],
-"handoffs":[
-  {"from":"manual","to":"balance","samples":20,"decay":0.15},
-  {"from":"balance","to":"manual","samples":20,"decay":0.15},
-  {"from":"tracking","to":"balance","samples":20,"decay":0.15}
-],
-"transitions":[
-  {"from":"manual","to":"recover","priority":2,"conditions":{"reading":"filteredRecovery","operator":">","value":0.6}},
-  {"from":"balance","to":"recover","priority":2,"conditions":{"reading":"filteredRecovery","operator":">","value":0.6}},
-  {"from":"recover","to":"manual","priority":1,"conditions":{"reading":"filteredRecovery","operator":"<","value":0.3}},
-  {"from":"manual","to":"balance","priority":1,"conditions":{"state":"lowDemand"}},
-  {"from":"balance","to":"manual","priority":1,"conditions":{"reading":"forwardDemand","operator":">","value":0.15,"absolute":true}},
-  {"from":"tracking","to":"balance","priority":1,"conditions":{"state":"lowDemand"}}
-]
-```
+The description reads one frame of 37 scalars plus a separate 514-value recurrent state. In the zero-based frame, slots 28–32 are `[0,0,0.11,0,1]`, slots 33–35 are chain angular velocity, and slot 36 reads `jump`. The seven outputs are ordered `L1`, `R1`, `L2`, `R2`, `LW`, `RW`, `head_yaw_joint`; `head_roll_joint` is read in the chain but is not an output. Use the full description for the exact observation order, scales and offsets.
 
-In the description, give the four corresponding `networks` contracts: for example `{"network":"rnn_3in1","file":"rnn_3in1.onnx"}` inherits the top-level reads and outputs, whereas `rnn_recover` provides the 35-scalar reads and matching outputs described above. Declare top-level `gate` with `network: "gate"`, `file: "gate.onnx"`, `reads` using `history: 1` and the 40-scalar frame without `recurrentState`, and `outputs: ["normalScore","recoveryScore"]`. The manifest contains the four motor network ids and `gate`. No manual transition selects `tracking` in this projection. The strict recovery comparisons do not switch on equality.
-
-`lowDemand` requires both low forward demand and low estimated speed for 0.185 s; releasing the drive control while coasting is not enough. At 100 Hz, with the first quiet sample counted as sample 1 at elapsed time zero, the hold crosses on sample 20 (0.19 s). The switch still needs five consecutive wins: if `balance` first wins on sample 20 and remains the winner, it takes over on sample 24. On the listed handoff edges the destination copies the outgoing recurrent state and last raw action before inference, only after the switch commits. For motor mapping only, the new action's share is `1 - exp(-0.15 × n)` on samples 1 to 20, then it is used in full. If another handoff interrupts the blend, start from the outgoing raw action, not the blended action. Recurrence and the gate still see raw actions. No recovery edge transfers memory. Firmware masks and freeze rules are not reproduced. The estimator has not been verified on hardware.
-
-Validate both documents and the manifest, save the candidate with the role, then transfer and assign only after the checks. Read the role and graph back from the exact pin. This projection does not establish firmware equivalence, successful balance, or safe reset, rise or fold.
+Validate the full recipe, description and measured manifest before saving, transferring and assigning to `locomotion`. Read back the assignment and both graphs on the exact pin. These checks do not establish firmware equivalence or safe motion.
 
 ### Worked Go2: prepared handover and ordered policy modes
 

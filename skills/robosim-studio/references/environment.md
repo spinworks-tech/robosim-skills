@@ -78,6 +78,8 @@ Move or turn a piece you placed with `updatePiece`, and a prop or uploaded stair
 
 ## 4. Textures and types
 
+For new assets follow [Creating realistic assets](../SKILL.md#creating-realistic-assets). Choose Library finishes with the correct material response, not just a matching colour. The tint-only fallbacks below demonstrate API calls, not finished materials. If the Library has no suitable finish, report the gap rather than painting a flat substitute.
+
 `listTextures({ tab })` lists the textures of the Library you may use (`tab`: `official`, `mine` or `community`); a texture you uploaded has an id like `u_<hex>_textures:<name>`, and is used as any other. `paint(environment, { thing, surface, finish: { texture } })` gives a surface a texture or a tint (`finish: null` takes it off); `scope` (`piece`, `line` or `room`) says how much of a wall it covers. `paint` on a box of your own (`addPiece`) with no `surface` gives all its faces the finish, a texture too. `updateRoom` and `setRoomLook` pin a texture of the Library in the finish they are given. `listTypes({ tool })` lists the types of a tool (wall, door, window, path, stairs or roof): a look with a shape and a texture for each surface, and `setType(environment, target, type)` copies one onto a thing. A fresh local Library may have no type, so the program below says so.
 
 ```js execute

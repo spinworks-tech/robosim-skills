@@ -26,7 +26,7 @@ async () => {
 
 ## Tokens
 
-A write token can call every function. A read token can call only the functions with `changes: false` in `reference.actions` and the readers of tasks and environments; every other function is refused with "This token can only read. Use a write token to change anything." Saving a task or an environment is refused too. Ask the user for a write token when the work needs one; do not look for another way.
+A write token can call every function. An admin token does the same and also has its owner's administrator rights, as long as the owner is an administrator; only an administrator can make one, and the training of a robot (job kind `train`) needs it for now. A read token can call only the functions with `changes: false` in `reference.actions` and the readers of tasks and environments; every other function is refused with "This token can only read. Use a write token to change anything." Saving a task or an environment is refused too. Ask the user for a write token when the work needs one; do not look for another way.
 
 ```js execute read-token-reads
 async () => ({ account: await studio.getAccount(), limits: await studio.myLibraryLimits(), tasks: await studio.listTasks() })
@@ -54,7 +54,7 @@ async () => reference.actions.filter((a) => /^costs credits/.test(a.description)
 
 ## Files
 
-A file of your own is prepared and uploaded on the author's computer by `robosim-asset-import` and `robosim-asset-upload` (the commands and the upload limits: [other-areas.md](other-areas.md)); raw bytes are refused. It is never sent through `execute`, and a host that cannot run commands on the author's computer cannot upload a file. The user sets the write token as `ROBOSIM_API_KEY` in their own terminal: never ask for it in the chat, print it or put it in a command.
+A file of your own is prepared and uploaded on the author's computer by the local MCP companion (`robosim-asset-mcp`: `validateAssetPackage`, `beginAssetDraft`, `uploadAssetDraft`) or the CLI `robosim-asset-import` and `robosim-asset-upload` (rules, USDA guidance and upload limits: [other-areas.md](other-areas.md)); raw bytes are refused. It is never sent through `execute`, and the remote server never reads local files. A host without a local companion or command execution cannot upload: direct the author to Studio's file picker instead of asking for local paths, secrets or bytes. The user sets the write token as `ROBOSIM_API_KEY` in their own terminal or companion environment: never ask for it in the chat, print it, put it in a command or pass it as a tool argument. Uploading stops at the owner's review; the companion never accepts or publishes, and a ready upload is not acceptance.
 
 ## Robot packages
 
@@ -74,7 +74,8 @@ Uploading a [robot draft](robot-package.md) hands it to the owner for Inspect. I
 - `publishTask` is refused until the task has been won once in Test play; `publishEnvironment` is refused while the draft has problems or would break a task.
 - `setVisibility` refuses `link`; share a task with `createTaskShare`, whose token is the link and is shown once: give it to the user and write it nowhere else.
 - The old training functions refuse and name the new call. Starting a training run ends in the Studio's own message that the training server is being built.
-- A raw file upload is refused; only a prepared bundle is taken. `acceptAssetImport` accepts a prepared upload into the user's own catalog only (a texture takes no changes) and refuses `addJoints` and `fixedTo` changes: hinges and fixed attachments belong to the prepared physics, so prepare the asset again. Functions that need a file take one uploaded this way, never one sent through `execute`.
+- A raw file upload is refused; only a prepared bundle is taken. `acceptAssetImport` accepts a prepared upload into the user's own catalog only (a texture takes no changes) and refuses `addJoints` and `fixedTo` changes: hinges and fixed attachments belong to the prepared physics, so prepare the asset again. Functions that need a file take one uploaded this way, never one sent through `execute`. The local companion's upload tools never call acceptance; the owner decides in Studio.
+- The shared importer's USDA refusal is authoritative. A mesh or convex-hull collider is not supported by the current importer and must not be assumed; the current accepted forms and limits are in [other-areas.md](other-areas.md), and `validateAssetPackage` carries the same guidance before validation.
 - `getMyCredits` is a read: it does not grant the month's credits.
 
 ## What the server leaves out
