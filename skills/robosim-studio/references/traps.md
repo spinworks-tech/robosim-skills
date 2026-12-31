@@ -44,6 +44,8 @@ A program runs at most 10 seconds, calls at most 200 functions, may return at mo
 
 Some functions cost credits: their text begins "costs credits" (starting a job, training a policy, a sweep, a task reward). Never call one without the user's word, and say what it costs: `estimateJob` gives the cost before and `getMyCredits` shows the balance after. Stopping a run gives credits back.
 
+For training on a saved draft, use `getTrainingDraft({ level })` with the task author's admin token. Show the saved task, selected environment and revision, and estimate with `task: { taskId, draftRevision }` from that review. Do not supply `taskVersion` as well. If the saved work changes, read it and show the new estimate before asking again; never switch to a published version without the author choosing it.
+
 ```js search
 async () => reference.actions.filter((a) => /^costs credits/.test(a.description)).map(({ call }) => call)
 ```
@@ -71,10 +73,10 @@ Uploading a [robot draft](robot-package.md) hands it to the owner for Inspect. I
 ## Refusals that are by design
 
 - `addToMyLibrary` has no version argument and refuses an item that is already in My library.
-- `publishTask` is refused until the task has been won once in Test play; `publishEnvironment` is refused while the draft has problems or would break a task.
+- Check [Start, Success and Failure](task.md#start-success-and-failure) before publishing. `publishTask` needs a win on the saved revision, not an earlier draft. `publishEnvironment` is refused while the draft has problems or would break a task.
 - `setVisibility` refuses `link`; share a task with `createTaskShare`, whose token is the link and is shown once: give it to the user and write it nowhere else.
 - The old training functions refuse and name the new call. Starting a training run ends in the Studio's own message that the training server is being built.
-- A raw file upload is refused; only a prepared bundle is taken. `acceptAssetImport` accepts a prepared upload into the user's own catalog only (a texture takes no changes) and refuses `addJoints` and `fixedTo` changes: hinges and fixed attachments belong to the prepared physics, so prepare the asset again. Functions that need a file take one uploaded this way, never one sent through `execute`. The local companion's upload tools never call acceptance; the owner decides in Studio.
+- A raw file upload is refused; only a prepared bundle is taken. `acceptAssetImport` accepts a prepared upload into the user's own catalog only (a texture takes no changes) and refuses `addJoints` and `fixedTo` changes: hinges and fixed attachments belong to the prepared physics (the model's nodes and the colliders' `physics:body`, [other-areas.md](other-areas.md#changing-a-saved-machine)), so prepare the asset again. Functions that need a file take one uploaded this way, never one sent through `execute`. The local companion's upload tools never call acceptance; the owner decides in Studio.
 - The shared importer's USDA refusal is authoritative. A mesh or convex-hull collider is not supported by the current importer and must not be assumed; the current accepted forms and limits are in [other-areas.md](other-areas.md), and `validateAssetPackage` carries the same guidance before validation.
 - `getMyCredits` is a read: it does not grant the month's credits.
 

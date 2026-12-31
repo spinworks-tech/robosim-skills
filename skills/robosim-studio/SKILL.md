@@ -28,6 +28,10 @@ async () => reference.functions.filter((f) => /Environment/.test(f.call)).map((f
 async () => studio.myLibraryLimits()
 ```
 
+## Before publishing a task
+
+Check that the saved rules cover [Start, Success and Failure](references/task.md#start-success-and-failure). Studio checks all three roles before enabling Publish, even if `check(task)` reports no problems. Win the final saved task in Studio Preview after the last edit.
+
 ## Warn about missing robot controls
 
 Before **every robot import or upload**, check each motor group, including moving devices. **Always warn the user before proceeding** if a group lacks a controller, has no way for the player to drive it, or you cannot verify how the player controls it. Name the affected movement and say what will and will not work during manual play or takeover. Repeat unresolved warnings when handing over the draft. A valid recipe, successful replay or working gripper does not prove the player can move the arm. See [the robot control check](references/robot-package.md#check-player-control).
@@ -46,13 +50,14 @@ When the user asks you to make a 3D asset, produce a realistic, real-scale resul
 | The request | Read |
 | --- | --- |
 | Make or change an environment: levels, walls and rooms, doors, windows, stairs, roofs, streets, cables, ground and water, textures, publish it | [references/environment.md](references/environment.md) |
-| Make or change a task: robot, props, zones, rules, its room, cables, lights and play area | [references/task.md](references/task.md) |
+| Make, change or publish a task: robot, props, zones, rules, its room, cables, lights and play area | [references/task.md](references/task.md) |
 | Put a robot of the Library into My library | [references/add-robot.md](references/add-robot.md) |
 | Clone a robot or edit a copy | [references/clone-robot.md](references/clone-robot.md) |
 | Prepare a new robot from MJCF, validate its recipe and upload a private draft for Inspect | [references/robot-package.md](references/robot-package.md) |
 | Author operating modes or policy selection; transfer and assign a private policy to the declared `locomotion` role for inspection only (worked Beni and Go2 examples) | [references/robot-package.md](references/robot-package.md), “Operating modes and private policies” |
 | Create or upload a model or texture (prop, door, window, stairs, texture) | [references/other-areas.md](references/other-areas.md), "Files of your own" |
-| Other policy operations, training, data, Arena, account, imports, publishing a task | [references/other-areas.md](references/other-areas.md) |
+| Make a `.glb` with no joints, or an item of an online source, into a machine that a button drives (a door, a barrier, a drawer) | [references/other-areas.md](references/other-areas.md), "A machine from a model with no joints" and "An item of an online source" |
+| Other policy operations, training, data, Arena, account, imports | [references/other-areas.md](references/other-areas.md) |
 | Anything that failed, a refusal, a limit, credits, tokens | [references/traps.md](references/traps.md) |
 
 Read [references/traps.md](references/traps.md) once before you change anything: some functions act at once, cost credits, or cannot be undone.

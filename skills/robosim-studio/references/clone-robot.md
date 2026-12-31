@@ -13,12 +13,12 @@ async () => {
 
 1. `robotValueRows({ robot })` lists the rows of the robot's Values step: `[{ target, element, source, fields: { <field>: { maker, used } } }]`. `maker` is the value the robot's maker gave, `used` the value the robot has. The answer is long (each row has a `source` text): return only the rows and fields you need.
 2. `fittingDevices({ robot })` lists the devices that fit each mount point: `[{ mount, accessory, name, kind, fits, why, standard }]`.
-3. `updateMyItem({ id: itemId, values?, devices? })` replaces the saved edits. Preserve any existing edits the user wants to keep. Each value is `{ target, element, source, <field>: number }` with a source note of 1 to 500 characters. Each device is `{ mount, accessory }`. Never pick a replacement just because it fits.
+3. `updateMyItem({ id: itemId, values?, devices? })` saves the edits. Each of `values` and `devices` you give replaces the saved one as a whole, so keep in it any existing edits the user wants to keep; what you do not give stays. Each value is `{ target, element, source, <field>: number }` with a source note of 1 to 500 characters. Each device is `{ mount, accessory }`. Never pick a replacement just because it fits.
 4. After an edit requiring a check, `cloneStatus({ id: itemId })` reports `waiting`, `passed` or `refused` with a reason.
 
 ## Check later, change, remove
 
-`updateMyItem({ id, name?, values?, devices?, repin? })` changes a clone you made: the `values` and `devices` you give replace the old ones, and `repin: true` moves the clone to the newest version of the robot it was made from. Use it after a `refused` status, with other values or devices. `removeMyItem({ id })` deletes the clone.
+`updateMyItem({ id, name?, values?, devices?, repin? })` changes a clone you made: the `values` and `devices` you give replace the old ones, what you do not give stays, and `repin: true` moves the clone to the newest version of the robot it was made from. Use it after a `refused` status, with other values or devices. `removeMyItem({ id })` deletes the clone.
 
 ```js execute
 async () => {

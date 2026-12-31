@@ -14,7 +14,7 @@ async () => ({
 })
 ```
 
-`newTask` takes the id of an environment of the Library (`reference.environments`) or of a built environment that is published: your own, or another player's, as `listEnvironments()` lists it (`built:<name>`). A draft that is not published cannot be played: publish it first ([environment.md](environment.md)). A robot of the Library or of My library ([add-robot.md](add-robot.md), [clone-robot.md](clone-robot.md)) goes in with `placeRobot`.
+`newTask` takes the id of an environment of the Library (`reference.environments`, which lists the shared rooms an administrator published to the Library, `environments:<name>`; it is empty where none is published) or of a built environment that is published: your own, or another player's, as `listEnvironments()` lists it (`built:<name>`). A draft that is not published cannot be played: publish it first ([environment.md](environment.md)). A robot of the Library or of My library ([add-robot.md](add-robot.md), [clone-robot.md](clone-robot.md)) goes in with `placeRobot`.
 
 ## The steps
 
@@ -23,7 +23,7 @@ async () => ({
 3. `edit(task, command, ...arguments)` changes things and rules. `reference.commands` lists the commands. A rule is `{ name, when, onlyIf?, do }`: `when` are triggers, `onlyIf` conditions, `do` steps, all as `reference.blocks` shows them.
 4. `check(task)` answers the problems that are left, `[]` when there are none. Fix them in the same program, then return.
 
-The program below makes a task on the room of [environment.md](environment.md), with a robot, a prop of the Library and a zone, and a rule that wins when the prop enters the zone.
+The program below makes a draft in the room from [environment.md](environment.md). It shows only the Success flow: the player wins when the prop enters the zone. Add Start and Failure before publishing.
 
 ```js execute
 async () => {
@@ -40,6 +40,12 @@ async () => {
 ```
 
 `edit(task, "batch", [{ op, args }, ...])` runs up to 100 commands as one change. `duplicateRule`, `duplicateBlock`, `setMainRobot` and `setRobotDriver` are not allowed in a batch.
+
+## Fixed in place
+
+A placed prop stands loose, an uploaded one too: gravity and pushes move it, and it can tip over. Set **fixed in place** on what is bolted down in reality or stands on a narrow base, such as a door in its frame or a barrier on its post. Its base then stays where you put it, and its own joints and motors still move.
+
+`placeProp(task, prop, position, yawDegrees, { fixedInPlace: true })` sets it, and so does `edit(task, "setField", prop, "fixedInPlace", true)`; `null` in place of `true` takes it away (`false` is not written). Other props may be attached to a fixed one. It is refused on a prop that is attached to another, one a spawner brings in, one whose start variation has places, one with Override on, and one a Remove or Put back step names; a step that picks by tags leaves a fixed prop as it is.
 
 ## Attach a recorded trace to the main robot
 
@@ -102,9 +108,32 @@ const [rope] = await studio.listCableTypes()
 await studio.addCableAt(task, rope.id, { kind: "prop", prop: item, point: [0, 0.04, 0] }, { kind: "fixed", fixed: [3, 1, 0] }, rope.version)
 ```
 
+## Start, Success and Failure
+
+Studio's Publish button checks what the rules do, not their names. Check for all three roles even when `check(task)` returns `[]`:
+
+- **Start:** a rule has `onTaskStart` in `when`. A robot's starting pose or initial controller state does not count.
+- **Success:** a flow can reach a `succeed` step when the player meets the goal.
+- **Failure:** a flow can reach a `failRun` step when the player loses. Give the player a reason.
+
+One rule can cover more than one role. For example, to fail if the robot starts outside a zone or leaves it later, use `onTaskStart` and `onExit` in the same `when` list. In `onlyIf`, use `not` around `isInside` for that robot and zone. Then `failRun` runs only when the robot is outside. Without the guard, the task would fail immediately on every start.
+
+Test a valid start, a win and each way to lose. Save the final edits before the winning Preview run. An earlier win does not cover a later edit.
+
 ## Open, change, publish
 
-`listTasks()` answers `[{ id, title }]` and `openTask(id)` opens one. `publishTask({ task })` publishes a saved task for everybody; it is refused until the task has been won once in Test play, which a person does in the Studio. A published task cannot be changed back by the program that published it.
+A task keeps the version of each item it pins: `previewItemUpdates(task)` answers what moving them all to the newest versions would change, `{ steps, blockers }`, and `updateItems(task)` does it; it is refused when nothing is newer or a newer version would cause a problem.
+
+```js execute
+async () => {
+  const saved = (await studio.listTasks()).find((t) => t.title === "Skill example task, renamed");
+  return studio.previewItemUpdates(await studio.openTask(saved.id));
+}
+```
+
+`listTasks()` answers `[{ id, title }]` and `openTask(id)` opens one. Call `publishTask({ task })` in a separate program after saving and winning in Studio Preview. It publishes the saved task, not edits in the current program. A published task cannot be changed back by the program that published it.
+
+An MCP token cannot record the win. For a first publication with a Hub card picture, publish from Studio so it can draw the picture from the main camera.
 
 ```js execute
 async () => {
