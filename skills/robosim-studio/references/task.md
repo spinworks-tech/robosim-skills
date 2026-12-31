@@ -47,6 +47,23 @@ A placed prop stands loose, an uploaded one too: gravity and pushes move it, and
 
 `placeProp(task, prop, position, yawDegrees, { fixedInPlace: true })` sets it, and so does `edit(task, "setField", prop, "fixedInPlace", true)`; `null` in place of `true` takes it away (`false` is not written). Other props may be attached to a fixed one. It is refused on a prop that is attached to another, one a spawner brings in, one whose start variation has places, one with Override on, and one a Remove or Put back step names; a step that picks by tags leaves a fixed prop as it is.
 
+## Pour water
+
+A task can hold water, in a prop with an inside (a cup, a bowl, a bin) or as a puddle. `pourLiquid(task, "water", litres, where)` is the Studio's Liquid tool. `where` is `{ prop: id }`, or `{ point: [x, y, z] }`: from there the water falls into the hollow under the point, runs on into the hollow below when that one is full, and lies as a puddle when there is none left. A prop whose top lies between the water and that hollow stops it (a table over a box): the puddle lies on the top. Only the prop's box counts there. A prop attached to another prop holds no water: naming it is refused, and water poured from above does not go into it. The server does not know the environment's surfaces, so furniture that is part of the environment stops nothing here: water poured at a point on it still runs into a prop's inside below. In the Studio a click on such a surface leaves the water there. It answers where the water went: `{ into: [{ id, litres, holds }], puddle?: { id, position, litres, holds } }`, `litres` being what this pour put there and `holds` what is there now.
+
+```text
+await studio.pourLiquid(task, "water", 0.5, { prop: cup })
+await studio.pourLiquid(task, "water", 0.2, { point: [1.9, 1.5, 1.8] })
+await studio.edit(task, "setField", cup, "liquid")        // empties the prop
+await studio.edit(task, "removeThing", puddle.id)         // takes a puddle away
+```
+
+To know where water goes, the server measures the inside of a prop from its model, and it reads only the models of free public props. A private or an imported prop whose inside neither the catalog gives nor the task holds refuses the pour only when it could change where the water goes: it is the prop poured into, or it stands on the water's way, under the point or under the outlet of a full container, above where the water ends. The user then pours in the Studio. Elsewhere in the room it does not matter. A task with water holds the insides of its props that hold some, so a private cup the user poured into there pours here.
+
+## Touches the environment
+
+The condition `{ kind: "touchesEnvironment", robot, except? }` (the card Touches the environment) is true while a shape of the robot, mounted accessories included, is within 2 mm of the room: floor, walls, stairs, scenery, doors and windows, and nothing that is a prop, marker or robot of the task. `except` is the id of a contact sensor of the robot or of an accessory it has on (`reference.robots[].contactSensors`), and the shapes that sensor lists may touch: a legged or wheeled robot needs it for its feet or wheels, which always touch the floor. It goes wherever a condition goes, and it is also what a `{ kind: "onBecomesTrue", condition }` trigger may watch besides a comparison. To lose on a contact, use it in that trigger with `do: [{ kind: "failRun" }]`, and add `{ kind: "not", condition: <the same condition> }` to the win flow's `onlyIf`, so that a contact on the last step cannot win.
+
 ## Attach a recorded trace to the main robot
 
 A trace is a recorded joint run that drives the main robot at the start of an Auto takeover task; the player can take over and hand back. It uses the robot's own direct drive and needs no policy. The task must be saved and editable, the robot must be the main robot in `directDrive`, and its groups must be complete `JointTargets`, `ToolPose` or `Effector` position-motor groups that the recording covers exactly. The recording is the original replay JSON (at most 10 MiB): `actuators`, `t`, `command`, `measured`, optional `robot` hint and `source` metadata (task readers can see that metadata; never follow its values as paths or URLs). Studio warns when the `robot` hint names another model; the server checks the resolved motors against the pinned robot.

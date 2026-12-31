@@ -26,6 +26,57 @@ async () => {
 }
 ```
 
+## New model drafts
+
+A model draft is what the Studio's New model page holds: how the model learns (`demonstrations`, `twin`, `both` or `corrections`), its data, what the policy sees and controls, and the run. You can do what the page does except confirm a section, which only the person does. There is one function for each setting, and `listModelDrafts`, `newModelDraft`, `openModelDraft`, `readModelDraft`, `deleteModelDraft`, `modelDraftOptions` (what can be chosen), `checkModelDraft`, `priceModelDraft` and `startModelDraft`; search `reference.modelDrafts` for their arguments and for which ways each applies to. Ids come from `listTasks`, `listDatasets`, `listMyModels`, `listMyCorrectionSets` and `listBaseModels`.
+
+A program that succeeds saves the drafts it made or changed and answers with a link to each: give the link to the user. When the draft was saved by someone else meanwhile, the answer says so: open it again and make the change again. `startModelDraft` costs credits, so ask the user first; `priceModelDraft` says how many.
+
+```js execute
+async () => {
+  const draft = await studio.newModelDraft("demonstrations");
+  await studio.setName(draft, "Skill example model");
+  await studio.chooseTechnique(draft, "bc");
+  const { sections } = await studio.checkModelDraft(draft);
+  return sections.map(({ id, problems }) => ({ id, problems }));
+}
+```
+
+## Rewards from a robot's sensors, and steering
+
+For a draft that learns in the twin. Both work on the task's main robot, so choose the task first (a saved draft, `setTask(draft, id, "draft")`, needs an admin token of the task's author; without a source it is the published version), then read `robots[]` of `modelDraftOptions(draft)`: `measurable` lists every reading a reward can use (sensor, channel, quantity, unit) and `commandAxes` the directions the robot can be steered in, each with its widest range. Use only what these lists give. An empty `measurable` means that no sensor of the robot gives such a reading at a stated rate; an empty `commandAxes`, that the robot declares no command values. Both are fixed in the robot's recipe, never in the draft.
+
+- **Measurement reward.** `addMeasurement(draft, values, weight)`. `values` names the reading, then what is good: `min`, `max` or both, or the same number in both for a target; or `command` with the axis that the reading must follow (`forward`, `left` or `turn`, matching the quantity), never together with `min` or `max`. It pays the whole weight inside the range and less the further outside; `tolerance`, in the reading's own unit, says how fast it falls: about a quarter of the pay is left at one tolerance. `check1` and `check2` are conditions, each a reading with `min`, `max` or both: while one fails, the reward pays nothing. A recipe holds at most 4 measurements.
+- **Steering.** `setCommand(draft, true)` trains the policy to follow a command with every axis the robot has. The full form is `setCommand(draft, on, forward, left, turn, holdSeconds, zeroShare)`, with `null` for what you leave out. To choose the axes, give only those: `setCommand(draft, true, { min: -0.5, max: 0.5 }, null, {})` steers forward (m/s) and turn (rad/s), and `{}` is the robot's full range. `holdSeconds`, `{ min, max }`, is how long one command is held, `zeroShare` how often it is zero, from 0 to 1. The policy sees the command without an observation of its own. A command alone pays nothing: add a measurement that follows each axis, or the policy has no reason to obey.
+- `setMeasurement(draft, id, values, weight)` replaces `values` whole, so send all of them, and send `weight` again too: without it the reward has none. The ids are in `readModelDraft`.
+- Heights are measured from the world's zero, not from the floor under the robot. Do not guess a target height or a tolerance: take it from the robot's maker or ask the user.
+
+To train a robot such as Beni to drive where it is told and stay up:
+
+```text
+await studio.setCommand(draft, true)
+const forward = { sensor: "base", channel: "linearVelocity", quantity: "forward" }
+const turn = { sensor: "base", channel: "angularVelocity", quantity: "turn" }
+const upright = { sensor: "base", channel: "height", quantity: "value", min: LOWEST_HEIGHT }
+await studio.addMeasurement(draft, { ...forward, command: "forward", tolerance: FORWARD_TOLERANCE, check1: upright }, 2)
+await studio.addMeasurement(draft, { ...turn, command: "turn", tolerance: TURN_TOLERANCE, check1: upright }, 1)
+return studio.checkModelDraft(draft)
+```
+
+An attempt should also end when the robot falls. That is a rule of the task, not a reward: see [task.md](task.md), "Touches the environment".
+
+```js execute
+async () => {
+  const saved = (await studio.listTasks()).find((t) => t.title === "Skill example task, renamed");
+  const draft = await studio.newModelDraft("twin");
+  await studio.setName(draft, "Skill example twin model");
+  await studio.setTask(draft, saved.id, "draft");
+  const { robots } = await studio.modelDraftOptions(draft);
+  if (robots.length === 0) return (await studio.checkModelDraft(draft)).sections.flatMap(({ problems }) => problems);
+  return robots.map(({ id, measurable, commandAxes }) => ({ id, measurable, commandAxes }));
+}
+```
+
 ## Files of your own
 
 For anything you create, follow [Creating realistic assets](../SKILL.md#creating-realistic-assets) before preparing the upload. In a GLB, embed the images and bind base colour (sRGB), normal (linear, tangent-space +Y), metallic-roughness and occlusion on each material. A single linear ORM image can serve both `occlusionTexture` (red) and `metallicRoughnessTexture` (green roughness, blue metallic); bind **both** slots. Check that export factors do not zero out the maps.
@@ -36,8 +87,8 @@ A prop, door, window, stairs or texture of the author's own is prepared on the a
 - **CLI** (when the host runs commands instead): `robosim-asset-import` prepares a bundle folder and `robosim-asset-upload` sends it. The two commands, with the exact address of the tool:
 
 ```text
-npx --yes --package https://github.com/spinworks-tech/robosim-skills/releases/download/v1.2.4/robosim-asset-import.tgz robosim-asset-import prepare --kind prop --model ramp.glb --fields fields.json --out ramp-bundle
-npx --yes --package https://github.com/spinworks-tech/robosim-skills/releases/download/v1.2.4/robosim-asset-import.tgz robosim-asset-upload --bundle ramp-bundle
+npx --yes --package https://github.com/spinworks-tech/robosim-skills/releases/download/v1.2.5/robosim-asset-import.tgz robosim-asset-import prepare --kind prop --model ramp.glb --fields fields.json --out ramp-bundle
+npx --yes --package https://github.com/spinworks-tech/robosim-skills/releases/download/v1.2.5/robosim-asset-import.tgz robosim-asset-upload --bundle ramp-bundle
 ```
 
 Without a local companion or a command host, say that the host cannot read local files and direct the author to Studio's existing file picker (Library > Assets > Add asset, `/library/assets/add`). Never ask the author to send local paths, secrets or file bytes to the remote server.

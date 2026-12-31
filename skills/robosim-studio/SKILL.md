@@ -57,6 +57,7 @@ When the user asks you to make a 3D asset, produce a realistic, real-scale resul
 | Author operating modes or policy selection; transfer and assign a private policy to the declared `locomotion` role for inspection only (worked Beni and Go2 examples) | [references/robot-package.md](references/robot-package.md), “Operating modes and private policies” |
 | Create or upload a model or texture (prop, door, window, stairs, texture) | [references/other-areas.md](references/other-areas.md), "Files of your own" |
 | Make a `.glb` with no joints, or an item of an online source, into a machine that a button drives (a door, a barrier, a drawer) | [references/other-areas.md](references/other-areas.md), "A machine from a model with no joints" and "An item of an online source" |
+| Prepare a training run as a model draft, reward what a robot's sensors measure, or train a policy that follows a forward, left or turn command | [references/other-areas.md](references/other-areas.md), "New model drafts" and "Rewards from a robot's sensors, and steering" |
 | Other policy operations, training, data, Arena, account, imports | [references/other-areas.md](references/other-areas.md) |
 | Anything that failed, a refusal, a limit, credits, tokens | [references/traps.md](references/traps.md) |
 
